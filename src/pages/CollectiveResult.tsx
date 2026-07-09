@@ -4,11 +4,11 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend
 } from 'recharts';
-import { ArrowLeft, Users, TrendingUp, AlertTriangle, Search, Trash2, Download, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Users, TrendingUp, AlertTriangle, Search, Trash2, Download, Loader2, RefreshCw, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { getAllSurveys, deleteSurvey, clearAllSurveys } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
 import { SUBJECTS } from '@/data/subjects';
-import { calcCollectiveStats, getScoreLabel, getScoreColor, calcSubjectScore } from '@/utils/stats';
+import { calcCollectiveStats, getScoreLabel, getScoreColor, calcSubjectScore, getSubjectPointStats, getScoreBgColor } from '@/utils/stats';
 
 export default function CollectiveResult() {
   const navigate = useNavigate();
@@ -17,6 +17,8 @@ export default function CollectiveResult() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedSubject, setSelectedSubject] = useState<string>('all');
+  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
   
   const loadSurveys = useCallback(async () => {
     setRefreshing(true);
@@ -63,6 +65,28 @@ export default function CollectiveResult() {
   
   const overallAvg = stats.subjectStats.reduce((sum, s) => sum + s.avgScore, 0) / stats.subjectStats.length;
   const overallPercent = Math.round(overallAvg * 25);
+
+  // 获取每个科目的知识点统计
+  const subjectPointStats = useMemo(() => {
+    const result: Record<string, ReturnType<typeof getSubjectPointStats>> = {};
+    for (const subject of SUBJECTS) {
+      result[subject.id] = getSubjectPointStats(surveys, subject.id);
+    }
+    return result;
+  }, [surveys]);
+
+  // 切换科目展开状态
+  const toggleSubject = (subjectId: string) => {
+    setExpandedSubjects(prev => {
+      const next = new Set(prev);
+      if (next.has(subjectId)) {
+        next.delete(subjectId);
+      } else {
+        next.add(subjectId);
+      }
+      return next;
+    });
+  };
   
   const handleDelete = async (id: string, name: string) => {
     if (confirm(`确定要删除 ${name} 的调研数据吗？`)) {
@@ -115,27 +139,6 @@ export default function CollectiveResult() {
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-blue-500 animate-spin mx-auto mb-4" />
           <p className="text-gray-500">加载数据中...</p>
-        </div>
-      </div>
-    );
-  }
-  
-  if (surveys.length === 0) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center px-4">
-        <div className="text-center">
-          <div className="w-20 h-20 mx-auto bg-gray-100 rounded-full flex items-center justify-center mb-4">
-            <Users className="w-10 h-10 text-gray-400" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-800 mb-2">暂无调研数据</h2>
-          <p className="text-gray-500 mb-6">还没有学生完成调研，请先填写调研问卷</p>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            返回首页
-          </Link>
         </div>
       </div>
     );
@@ -257,6 +260,156 @@ export default function CollectiveResult() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
+          </div>
+        </div>
+        
+        {/* 分科目知识点统计 */}
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-blue-500" />
+            分科目知识点掌握情况
+          </h2>
+          <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-4">
+            <div className="flex items-start gap-2">
+              <span className="text-amber-600 text-lg">💡</span>
+              <p className="text-sm text-amber-700">
+                <strong>排序说明：</strong>知识点按照平均分从低到高排序。分数越低，说明学生整体掌握情况越差，越需要老师重点讲解和强化训练。
+              </p>
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            {SUBJECTS.map(subject => {
+              const subjectStats = stats.subjectStats.find(s => s.subjectId === subject.id);
+              const pointStats = subjectPointStats[subject.id] || [];
+              const isExpanded = expandedSubjects.has(subject.id);
+              const subjectAvg = subjectStats?.avgScore || 0;
+              
+              return (
+                <div key={subject.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  {/* 科目头部 */}
+                  <button
+                    onClick={() => toggleSubject(subject.id)}
+                    className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div 
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm"
+                        style={{ backgroundColor: subject.color }}
+                      >
+                        {subject.name.charAt(0)}
+                      </div>
+                      <div className="text-left">
+                        <h3 className="font-bold text-gray-800">{subject.name}</h3>
+                        <p className="text-sm text-gray-500">
+                          平均分 <span className={`font-medium ${getScoreColor(subjectAvg)}`}>{subjectAvg.toFixed(2)}</span>
+                          · {pointStats.length} 个知识点
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="hidden sm:flex items-center gap-2">
+                        <span className="text-xs text-gray-500">掌握率</span>
+                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full rounded-full ${getScoreBgColor(subjectAvg)}`}
+                            style={{ width: `${Math.min((subjectAvg / 4) * 100, 100)}%` }}
+                          />
+                        </div>
+                        <span className="text-sm font-medium text-gray-700">
+                          {Math.round((subjectAvg / 4) * 100)}%
+                        </span>
+                      </div>
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-gray-400" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-gray-400" />
+                      )}
+                    </div>
+                  </button>
+                  
+                  {/* 知识点详情 */}
+                  {isExpanded && (
+                    <div className="border-t border-gray-100 px-6 py-4">
+                      <div className="space-y-3">
+                        {pointStats
+                          .sort((a, b) => a.avgScore - b.avgScore)
+                          .map((point, index) => (
+                          <div key={point.pointId} className={`flex items-start gap-3 p-3 rounded-xl ${index === 0 && point.avgScore < 2 ? 'bg-rose-50/50 border border-rose-100' : 'bg-gray-50/50'}`}>
+                            <span className="flex-shrink-0 w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5" style={{ backgroundColor: index === 0 && point.avgScore < 2 ? '#ef4444' : '#9ca3af' }}>
+                              {index + 1}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <p className="text-sm text-gray-800 font-medium truncate">{point.pointContent}</p>
+                                <span className={`text-xs font-bold whitespace-nowrap ${getScoreColor(point.avgScore)}`}>
+                                  {point.avgScore.toFixed(1)}分
+                                </span>
+                              </div>
+                              <p className="text-xs text-gray-500 mb-2">{point.module}</p>
+                              {index === 0 && point.avgScore < 2 && (
+                                <div className="bg-rose-100 text-rose-600 text-xs px-2 py-1 rounded-lg mb-2 inline-block">
+                                  ⚠️ 该知识点掌握最差，建议重点讲解
+                                </div>
+                              )}
+                              
+                              {/* 掌握情况分布 */}
+                              <div className="flex items-center gap-3">
+                                <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden flex">
+                                  {point.answeredCount > 0 && (
+                                    <>
+                                      <div 
+                                        className="h-full bg-emerald-500"
+                                        style={{ width: `${(point.fullCount / point.answeredCount) * 100}%` }}
+                                      />
+                                      <div 
+                                        className="h-full bg-blue-500"
+                                        style={{ width: `${(point.basicCount / point.answeredCount) * 100}%` }}
+                                      />
+                                      <div 
+                                        className="h-full bg-amber-500"
+                                        style={{ width: `${(point.partialCount / point.answeredCount) * 100}%` }}
+                                      />
+                                      <div 
+                                        className="h-full bg-rose-500"
+                                        style={{ width: `${(point.noneCount / point.answeredCount) * 100}%` }}
+                                      />
+                                    </>
+                                  )}
+                                </div>
+                                <span className="text-xs text-gray-500 whitespace-nowrap">
+                                  {point.answeredCount}/{point.totalStudents}人
+                                </span>
+                              </div>
+                              
+                              {/* 分布图例 */}
+                              <div className="flex items-center gap-3 mt-1.5 text-xs">
+                                <span className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                  <span className="text-gray-500">完全({point.fullCount})</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-blue-500" />
+                                  <span className="text-gray-500">基本({point.basicCount})</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                                  <span className="text-gray-500">部分({point.partialCount})</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span className="w-2 h-2 rounded-full bg-rose-500" />
+                                  <span className="text-gray-500">不会({point.noneCount})</span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
         

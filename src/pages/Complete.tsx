@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, Home, BarChart3, User, Loader2 } from 'lucide-react';
+import { CheckCircle, Home, BarChart3, User, Loader2, Share2, Copy, Check } from 'lucide-react';
 import { useSurveyStore } from '@/store/surveyStore';
+import { getSurveyById, generateShareLink } from '@/utils/storage';
+import { StudentSurvey } from '@/types';
 
 export default function Complete() {
   const navigate = useNavigate();
   const { studentName, submitSurvey, currentSurveyId, initNewSurvey, isSubmitting } = useSurveyStore();
   const [surveyId, setSurveyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [shareLink, setShareLink] = useState('');
+  const [copied, setCopied] = useState(false);
   
   useEffect(() => {
     if (!studentName) {
@@ -27,6 +31,25 @@ export default function Complete() {
       }
     })();
   }, [studentName, submitSurvey, currentSurveyId, navigate]);
+  
+  useEffect(() => {
+    if (surveyId) {
+      (async () => {
+        const survey = await getSurveyById(surveyId);
+        if (survey) {
+          setShareLink(generateShareLink(survey));
+        }
+      })();
+    }
+  }, [surveyId]);
+  
+  const handleCopyLink = () => {
+    if (shareLink) {
+      navigator.clipboard.writeText(shareLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
   
   const handleViewResult = () => {
     if (surveyId) {
@@ -92,6 +115,41 @@ export default function Complete() {
               <p className="text-gray-500 mb-6">
                 <span className="font-medium text-gray-700">{studentName}</span> 同学的知识点掌握情况已记录
               </p>
+              
+              {/* 分享链接 */}
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-5 mb-8">
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  <Share2 className="w-5 h-5 text-blue-500" />
+                  <p className="text-sm text-blue-700 font-medium">分享给老师</p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={shareLink}
+                    readOnly
+                    className="flex-1 px-3 py-2 rounded-xl border border-blue-200 text-sm text-gray-700 bg-white truncate"
+                  />
+                  <button
+                    onClick={handleCopyLink}
+                    className="px-4 py-2 rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors flex items-center gap-1.5"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span className="text-sm">已复制</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span className="text-sm">复制</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-blue-500/70 mt-2">
+                  老师打开链接即可查看你的个人分析报告
+                </p>
+              </div>
               
               {/* 统计概览 */}
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-5 mb-8">

@@ -212,3 +212,56 @@ export function getScoreBgColor(score: number): string {
   if (score >= 2.0) return 'bg-amber-500';
   return 'bg-rose-500';
 }
+
+export interface SubjectPointDetail {
+  pointId: string;
+  pointContent: string;
+  pointCode: string;
+  module: string;
+  avgScore: number;
+  masteryRate: number;
+  fullCount: number;
+  basicCount: number;
+  partialCount: number;
+  noneCount: number;
+  answeredCount: number;
+  totalStudents: number;
+}
+
+export function getSubjectPointStats(surveys: StudentSurvey[], subjectId: string): SubjectPointDetail[] {
+  const subject = SUBJECTS.find(s => s.id === subjectId);
+  if (!subject) return [];
+
+  return subject.points.map(point => {
+    let full = 0, basic = 0, partial = 0, none = 0;
+    let totalScore = 0;
+    let answered = 0;
+
+    for (const survey of surveys) {
+      const level = survey.answers[point.id];
+      if (level) {
+        totalScore += MASTERY_LEVELS[level].score;
+        answered++;
+        if (level === 'full') full++;
+        else if (level === 'basic') basic++;
+        else if (level === 'partial') partial++;
+        else none++;
+      }
+    }
+
+    return {
+      pointId: point.id,
+      pointContent: point.content,
+      pointCode: point.code,
+      module: point.module,
+      avgScore: answered > 0 ? totalScore / answered : 0,
+      masteryRate: answered > 0 ? ((full + basic) / answered) * 100 : 0,
+      fullCount: full,
+      basicCount: basic,
+      partialCount: partial,
+      noneCount: none,
+      answeredCount: answered,
+      totalStudents: surveys.length,
+    };
+  });
+}

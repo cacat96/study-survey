@@ -1,9 +1,7 @@
 import { StudentSurvey, MasteryLevel } from '@/types';
-import { createSurveyApi, getSurveyApi, listSurveysApi, deleteSurveyApi, isCloudMode } from './api';
+import { supabase, isSupabaseConfigured } from './supabase-client';
 
 const STORAGE_KEY = 'survey_data';
-const CACHE_KEY = 'survey_cache';
-const CACHE_TTL = 60 * 1000;
 
 function getLocalSurveys(): StudentSurvey[] {
   try {
@@ -18,127 +16,157 @@ function saveLocalSurveys(surveys: StudentSurvey[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
 }
 
-function getCachedSurveys(): { data: StudentSurvey[]; timestamp: number } | null {
-  try {
-    const cache = localStorage.getItem(CACHE_KEY);
-    if (!cache) return null;
-    const parsed = JSON.parse(cache);
-    if (Date.now() - parsed.timestamp > CACHE_TTL) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function setCachedSurveys(surveys: StudentSurvey[]): void {
-  localStorage.setItem(CACHE_KEY, JSON.stringify({
-    data: surveys,
-    timestamp: Date.now(),
-  }));
-}
-
-function clearCache(): void {
-  localStorage.removeItem(CACHE_KEY);
-}
-
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }
 
 export async function getAllSurveys(): Promise<StudentSurvey[]> {
-  if (isCloudMode()) {
-    const cache = getCachedSurveys();
-    if (cache) return cache.data;
-    
+  const urlParams = new URLSearchParams(window.location.search);
+  const importData = urlParams.get('import');
+  
+  if (importData) {
     try {
-      const surveys = await listSurveysApi();
-      setCachedSurveys(surveys);
-      return surveys;
-    } catch (error) {
-      console.warn('Cloud API failed, falling back to local storage:', error);
+      const decoded = decodeURIComponent(importData);
+      const imported = JSON.parse(decoded) as StudentSurvey[];
+      return imported;
+    } catch {
+      console.warn('Failed to parse import data');
+    }
+  }
+  
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('surveys')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) {
+        console.warn('Supabase error:', error);
+        return getLocalSurveys();
+      }
+      
+      return data.map((row: any) => ({
+        id: row.id,
+        studentName: row.student_name,
+        createdAt: row.created_at,
+        answers: row.answers,
+      }));
+    } catch {
       return getLocalSurveys();
     }
   }
+  
   return getLocalSurveys();
 }
 
 export async function getSurveyById(id: string): Promise<StudentSurvey | undefined> {
-  if (isCloudMode()) {
+  if (isSupabaseConfigured()) {
     try {
-      return await getSurveyApi(id);
-    } catch (error) {
-      console.warn('Cloud API failed, falling back to local storage:', error);
-      const local = getLocalSurveys();
-      return local.find(s => s.id === id);
-    }
+      const { data, error } = await supabase
+        .from('surveys')
+        .select('*')
+        .eq('id', id)
+        .single();
+      
+      if (error) {
+        console.warn('Supabase error:', error);
+      } else if (data) {
+        return {
+          id: data.id,
+          studentName: data.student_name,
+          createdAt: data.created_at,
+          answers: data.answers,
+        };
+      }
+    } catch {}
   }
-  const local = getLocalSurveys();
-  return local.find(s => s.id === id);
+  
+  const surveys = getLocalSurveys();
+  return surveys.find(s => s.id === id);
 }
 
 export async function saveSurvey(survey: Omit<StudentSurvey, 'id'> & { id?: string }): Promise<StudentSurvey> {
-  if (isCloudMode()) {
-    try {
-      const saved = await createSurveyApi(survey.studentName, survey.answers);
-      clearCache();
-      return saved;
-    } catch (error) {
-      console.warn('Cloud API failed, falling back to local storage:', error);
-      const newSurvey: StudentSurvey = {
-        id: survey.id || generateId(),
-        studentName: survey.studentName,
-        createdAt: survey.createdAt || new Date().toISOString(),
-        answers: survey.answers,
-      };
-      const local = getLocalSurveys();
-      const index = local.findIndex(s => s.id === newSurvey.id);
-      if (index >= 0) {
-        local[index] = newSurvey;
-      } else {
-        local.push(newSurvey);
-      }
-      saveLocalSurveys(local);
-      return newSurvey;
-    }
-  }
-  
   const newSurvey: StudentSurvey = {
     id: survey.id || generateId(),
     studentName: survey.studentName,
     createdAt: survey.createdAt || new Date().toISOString(),
     answers: survey.answers,
   };
-  const local = getLocalSurveys();
-  const index = local.findIndex(s => s.id === newSurvey.id);
-  if (index >= 0) {
-    local[index] = newSurvey;
-  } else {
-    local.push(newSurvey);
+  
+  let saved = false;
+  
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('surveys')
+        .upsert({
+          id: newSurvey.id,
+          student_name: newSurvey.studentName,
+          answers: newSurvey.answers,
+          created_at: newSurvey.createdAt,
+        });
+      
+      if (!error) {
+        saved = true;
+      }
+    } catch {}
   }
-  saveLocalSurveys(local);
+  
+  if (!saved) {
+    const local = getLocalSurveys();
+    const index = local.findIndex(s => s.id === newSurvey.id);
+    if (index >= 0) {
+      local[index] = newSurvey;
+    } else {
+      local.push(newSurvey);
+    }
+    saveLocalSurveys(local);
+  }
+  
   return newSurvey;
 }
 
 export async function deleteSurvey(id: string): Promise<void> {
-  if (isCloudMode()) {
+  if (isSupabaseConfigured()) {
     try {
-      await deleteSurveyApi(id);
-      clearCache();
+      await supabase.from('surveys').delete().eq('id', id);
       return;
-    } catch (error) {
-      console.warn('Cloud API failed, falling back to local storage:', error);
-    }
+    } catch {}
   }
+  
   const local = getLocalSurveys();
   const filtered = local.filter(s => s.id !== id);
   saveLocalSurveys(filtered);
 }
 
 export async function clearAllSurveys(): Promise<void> {
-  clearCache();
-  if (!isCloudMode()) {
-    localStorage.removeItem(STORAGE_KEY);
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('surveys').delete().neq('id', '');
+      return;
+    } catch {}
   }
+  
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+export function generateShareLink(survey: StudentSurvey): string {
+  const url = new URL(window.location.origin);
+  url.pathname = '/result/personal';
+  url.searchParams.set('import', encodeURIComponent(JSON.stringify([survey])));
+  return url.toString();
+}
+
+export function generateCollectiveLink(surveys: StudentSurvey[]): string {
+  const url = new URL(window.location.origin);
+  url.pathname = '/result/collective';
+  url.searchParams.set('import', encodeURIComponent(JSON.stringify(surveys)));
+  return url.toString();
+}
+
+export function isCloudMode(): boolean {
+  return isSupabaseConfigured();
 }
 
 export function useLocalStorage(): boolean {

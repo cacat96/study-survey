@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, AlertCircle } from 'lucide-react';
 import { useSurveyStore } from '@/store/surveyStore';
@@ -12,6 +12,7 @@ export default function Survey() {
   const navigate = useNavigate();
   const { answers, setAnswer, studentName, isSubjectComplete, getProgress } = useSurveyStore();
   const [showIncomplete, setShowIncomplete] = useState(false);
+  const questionRefs = useRef<(HTMLDivElement | null)[]>([]);
   
   const subject = getSubjectById(subjectId || '');
   const currentIndex = subjectId ? SUBJECT_ORDER.indexOf(subjectId) : 0;
@@ -43,6 +44,14 @@ export default function Survey() {
   const handleNext = () => {
     if (!completed) {
       setShowIncomplete(true);
+      const firstUnansweredIndex = subject.points.findIndex(p => !answers[p.id]);
+      if (firstUnansweredIndex >= 0 && questionRefs.current[firstUnansweredIndex]) {
+        questionRefs.current[firstUnansweredIndex]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+        questionRefs.current[firstUnansweredIndex]?.focus();
+      }
       return;
     }
     setShowIncomplete(false);
@@ -62,6 +71,8 @@ export default function Survey() {
   const answeredCount = subject.points.filter(p => answers[p.id]).length;
   const progress = getProgress();
   const completedSubjects = SUBJECTS.filter(s => isSubjectComplete(s.id)).map(s => s.id);
+  
+  const unansweredPoints = subject.points.filter(p => !answers[p.id]);
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
@@ -141,6 +152,9 @@ export default function Survey() {
               <h2 className="text-xl sm:text-2xl font-bold text-gray-800">{subject.name}知识模块调研</h2>
               <p className="text-sm text-gray-500 mt-0.5">
                 共 {subject.points.length} 个知识点 · 已完成 {answeredCount} 个
+                {unansweredPoints.length > 0 && showIncomplete && (
+                  <span className="text-rose-500 ml-2">（还有 {unansweredPoints.length} 个未回答）</span>
+                )}
               </p>
             </div>
             <div className={`px-3 py-1.5 rounded-full text-sm font-medium ${
@@ -153,12 +167,12 @@ export default function Survey() {
         
         {/* 未完成提示 */}
         {showIncomplete && !completed && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+          <div className="bg-rose-50 border-2 border-rose-200 rounded-xl p-4 mb-6 flex items-start gap-3 animate-pulse">
+            <AlertCircle className="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-amber-800 font-medium">本学科还有未完成的题目</p>
-              <p className="text-amber-600 text-sm mt-1">
-                请完成所有 {subject.points.length} 个知识点的选择后再进入下一个学科
+              <p className="text-rose-800 font-medium">请完成所有题目后再继续</p>
+              <p className="text-rose-600 text-sm mt-1">
+                当前还有 <span className="font-bold">{unansweredPoints.length}</span> 个知识点未选择，请作答后再进入下一个学科
               </p>
             </div>
           </div>
@@ -166,15 +180,27 @@ export default function Survey() {
         
         {/* 问题列表 */}
         <div className="space-y-4">
-          {subject.points.map((point, index) => (
-            <QuestionCard
-              key={point.id}
-              point={point}
-              index={index}
-              selectedLevel={answers[point.id]}
-              onSelect={(level) => handleSelect(point.id, level)}
-            />
-          ))}
+          {subject.points.map((point, index) => {
+            const isUnanswered = !answers[point.id];
+            const shouldHighlight = showIncomplete && isUnanswered;
+            
+            return (
+              <div
+                key={point.id}
+                ref={(el) => { questionRefs.current[index] = el; }}
+                tabIndex={shouldHighlight ? 0 : -1}
+                className={`transition-all duration-300 ${shouldHighlight ? 'ring-2 ring-rose-400 ring-offset-2' : ''}`}
+              >
+                <QuestionCard
+                  point={point}
+                  index={index}
+                  selectedLevel={answers[point.id]}
+                  onSelect={(level) => handleSelect(point.id, level)}
+                  highlight={shouldHighlight}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
       

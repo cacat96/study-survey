@@ -6,11 +6,3 @@ export interface StudentSurvey {
   createdAt: string;
   answers: Record<string, MasteryLevel>;
 }
-
-export interface FaunaDocument<T> {
-  ref: {
-    id: string;
-  };
-  data: T;
-  ts: number;
-}

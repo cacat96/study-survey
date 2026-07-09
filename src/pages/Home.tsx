@@ -130,12 +130,18 @@ export default function Home() {
         </div>
         
         {/* 底部说明 */}
-        <div className="mt-12 sm:mt-16 text-center">
-          <p className="text-white/40 text-xs sm:text-sm">
-            {isLocal 
-              ? '数据保存在本地浏览器中，请妥善保管 · 适合家长群内学生自评使用'
-              : '数据已同步至云端 · 所有学生数据可在统计页面统一查看'
-            }
+        <div className="mt-12 sm:mt-16">
+          <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-white/10 max-w-xl mx-auto">
+            <h4 className="text-white font-medium mb-3 text-sm">📝 使用说明</h4>
+            <div className="space-y-2 text-xs text-white/50">
+              <p>1. 学生点击「开始调研」，填写姓名并完成六科测评</p>
+              <p>2. 提交后生成分享链接，发送给老师或家长</p>
+              <p>3. 老师点击「查看统计」，导入所有学生的分享链接</p>
+              <p>4. 系统自动生成集体统计分析报告</p>
+            </div>
+          </div>
+          <p className="mt-4 text-center text-white/40 text-xs sm:text-sm">
+            数据保存在本地浏览器中，请妥善保管 · 支持通过分享链接汇总数据
           </p>
         </div>
       </div>

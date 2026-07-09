@@ -1,7 +1,6 @@
 import { Handler } from '@netlify/functions';
-import { getStore } from '@netlify/blobs';
 
-const STORE_NAME = 'surveys';
+const SHEET_URL = process.env.SHEET_URL || '';
 
 export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'DELETE') {
@@ -13,7 +12,6 @@ export const handler: Handler = async (event) => {
 
   try {
     const id = event.queryStringParameters?.id;
-
     if (!id) {
       return {
         statusCode: 400,
@@ -21,8 +19,9 @@ export const handler: Handler = async (event) => {
       };
     }
 
-    const store = getStore(STORE_NAME);
-    await store.delete(id);
+    if (SHEET_URL) {
+      await fetch(`${SHEET_URL}?id=${id}`, { method: 'DELETE' });
+    }
 
     return {
       statusCode: 200,
@@ -33,7 +32,6 @@ export const handler: Handler = async (event) => {
       body: JSON.stringify({ success: true }),
     };
   } catch (error: any) {
-    console.error('Delete survey error:', error);
     return {
       statusCode: 500,
       body: JSON.stringify({ error: 'Internal server error', message: error.message }),

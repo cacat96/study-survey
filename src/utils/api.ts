@@ -60,3 +60,36 @@ export function isCloudMode(): boolean {
          window.location.hostname !== 'localhost' && 
          window.location.hostname !== '127.0.0.1';
 }
+
+const SHEET_API_URL = process.env.NEXT_PUBLIC_SHEET_API_URL || '';
+
+export async function saveToSheet(survey: StudentSurvey): Promise<boolean> {
+  if (!SHEET_API_URL) return false;
+  
+  try {
+    await fetch(SHEET_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        studentName: survey.studentName,
+        answers: JSON.stringify(survey.answers),
+        createdAt: survey.createdAt,
+      }),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadFromSheet(): Promise<StudentSurvey[]> {
+  if (!SHEET_API_URL) return [];
+  
+  try {
+    const response = await fetch(SHEET_API_URL);
+    const data = await response.json();
+    return data || [];
+  } catch {
+    return [];
+  }
+}
