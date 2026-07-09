@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, BarChart3, GraduationCap, Users, BookOpen, Sparkles, Cloud, Database } from 'lucide-react';
+import { ClipboardList, GraduationCap, Users, BookOpen, Sparkles, Cloud, Database, Shield, UserCheck } from 'lucide-react';
 import { getAllSurveys, useLocalStorage } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
 
@@ -25,7 +25,6 @@ export default function Home() {
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
-      {/* 背景装饰 */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
@@ -33,7 +32,6 @@ export default function Home() {
       </div>
       
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-        {/* 标题区域 */}
         <div className="text-center mb-12 sm:mb-16">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 backdrop-blur-sm rounded-full border border-white/10 mb-6">
             <Sparkles className="w-4 h-4 text-amber-400" />
@@ -60,10 +58,9 @@ export default function Home() {
             )}
           </div>
         </div>
-        
-        {/* 统计数据 */}
+
         {!loading && surveys.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-10 sm:mb-12 max-w-2xl mx-auto">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-10 sm:mb-12 max-w-2xl mx-auto">
             <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10 text-center">
               <Users className="w-6 h-6 text-blue-400 mx-auto mb-2" />
               <p className="text-2xl sm:text-3xl font-bold text-white">{surveys.length}</p>
@@ -74,74 +71,60 @@ export default function Home() {
               <p className="text-2xl sm:text-3xl font-bold text-white">6</p>
               <p className="text-xs sm:text-sm text-white/50">学科覆盖</p>
             </div>
-            <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10 text-center col-span-2 sm:col-span-1">
+            <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10 text-center">
               <GraduationCap className="w-6 h-6 text-violet-400 mx-auto mb-2" />
               <p className="text-2xl sm:text-3xl font-bold text-white">61</p>
               <p className="text-xs sm:text-sm text-white/50">知识模块</p>
             </div>
           </div>
         )}
-        
-        {/* 主要入口按钮 */}
-        <div className="grid sm:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto">
+
+        <div className="max-w-md mx-auto space-y-4">
           <button
             onClick={() => navigate('/survey/student-info')}
-            className="group relative bg-gradient-to-br from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-2xl p-6 sm:p-8 text-left transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-500/25 overflow-hidden"
+            className="w-full group relative bg-gradient-to-br from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-2xl p-6 sm:p-7 text-left transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-500/25 overflow-hidden"
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
-            <div className="relative z-10">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mb-4">
-                <ClipboardList className="w-6 h-6" />
+            <div className="relative z-10 flex items-center gap-4">
+              <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <ClipboardList className="w-7 h-7" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-bold mb-2">开始调研</h3>
-              <p className="text-white/80 text-sm leading-relaxed">
-                填写学生姓名，完成六科知识点掌握情况测评
-              </p>
-              <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
-                立即开始
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+              <div>
+                <h3 className="text-xl font-bold mb-1">学生填写入口</h3>
+                <p className="text-white/80 text-sm">填写学生姓名，完成六科知识点测评</p>
               </div>
             </div>
           </button>
-          
+
           <button
-            onClick={() => navigate('/result/collective')}
-            className="group relative bg-white/10 backdrop-blur-sm hover:bg-white/15 text-white rounded-2xl p-6 sm:p-8 text-left transition-all duration-300 hover:scale-[1.02] border border-white/10 hover:border-white/20 overflow-hidden"
+            onClick={() => navigate('/teacher-login')}
+            className="w-full group relative bg-white/5 backdrop-blur-sm hover:bg-white/10 text-white rounded-2xl p-5 sm:p-6 text-left transition-all duration-300 hover:scale-[1.01] border border-white/10 hover:border-white/20 overflow-hidden"
           >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-            <div className="relative z-10">
-              <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4">
-                <BarChart3 className="w-6 h-6" />
+            <div className="relative z-10 flex items-center gap-4">
+              <div className="w-12 h-12 bg-amber-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Shield className="w-6 h-6 text-amber-400" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-bold mb-2">查看统计</h3>
-              <p className="text-white/60 text-sm leading-relaxed">
-                查看所有参与学生的汇总数据和详细分析报告
-              </p>
-              <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-white/80 group-hover:gap-2 transition-all">
-                进入统计
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+              <div>
+                <h3 className="text-lg font-bold mb-0.5">教师入口</h3>
+                <p className="text-white/50 text-xs sm:text-sm">教师登录查看集体统计分析（需密码）</p>
               </div>
             </div>
           </button>
         </div>
-        
-        {/* 底部说明 */}
+
         <div className="mt-12 sm:mt-16">
           <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-white/10 max-w-xl mx-auto">
             <h4 className="text-white font-medium mb-3 text-sm">📝 使用说明</h4>
             <div className="space-y-2 text-xs text-white/50">
-              <p>1. 学生点击「开始调研」，填写姓名并完成六科测评</p>
-              <p>2. 提交后生成分享链接，发送给老师或家长</p>
-              <p>3. 老师点击「查看统计」，导入所有学生的分享链接</p>
-              <p>4. 系统自动生成集体统计分析报告</p>
+              <p>1. 学生点击「学生填写入口」，填写姓名并完成六科测评</p>
+              <p>2. 提交后可查看个人学情分析报告，仅自己可见</p>
+              <p>3. 教师点击「教师入口」，输入密码查看全班集体统计</p>
+              <p>4. 数据云端存储，严格保护学生隐私</p>
             </div>
           </div>
           <p className="mt-4 text-center text-white/40 text-xs sm:text-sm">
-            数据保存在本地浏览器中，请妥善保管 · 支持通过分享链接汇总数据
+            <UserCheck className="w-4 h-4 inline mr-1" />
+            数据严格保密 · 仅用于教学参考
           </p>
         </div>
       </div>

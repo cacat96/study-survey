@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend
 } from 'recharts';
-import { ArrowLeft, Users, TrendingUp, AlertTriangle, Search, Trash2, Download, Loader2, RefreshCw, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Users, TrendingUp, AlertTriangle, Search, Trash2, Download, Loader2, RefreshCw, BookOpen, ChevronDown, ChevronUp, Lock, ShieldCheck, AlertCircle, LogOut } from 'lucide-react';
 import { getAllSurveys, deleteSurvey, clearAllSurveys } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
 import { SUBJECTS } from '@/data/subjects';
@@ -19,6 +19,9 @@ export default function CollectiveResult() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
+  const [isTeacher, setIsTeacher] = useState(false);
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   
   const loadSurveys = useCallback(async () => {
     setRefreshing(true);
@@ -32,8 +35,33 @@ export default function CollectiveResult() {
   }, []);
   
   useEffect(() => {
-    loadSurveys();
-  }, [loadSurveys]);
+    const auth = localStorage.getItem('teacher_auth');
+    if (auth === 'true') {
+      setIsTeacher(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isTeacher) {
+      loadSurveys();
+    }
+  }, [isTeacher, loadSurveys]);
+
+  const handleTeacherLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === 'teacher2026') {
+      localStorage.setItem('teacher_auth', 'true');
+      setIsTeacher(true);
+      setPasswordError('');
+    } else {
+      setPasswordError('密码错误，请重试');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('teacher_auth');
+    setIsTeacher(false);
+  };
   
   const stats = useMemo(() => calcCollectiveStats(surveys), [surveys]);
   
@@ -133,6 +161,71 @@ export default function CollectiveResult() {
     URL.revokeObjectURL(url);
   };
   
+  if (!isTeacher) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
+        </div>
+        <div className="relative z-10 max-w-md mx-auto px-4 py-12 sm:py-20">
+          <Link to="/" className="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors mb-8">
+            <ArrowLeft className="w-4 h-4" />
+            返回首页
+          </Link>
+          <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 sm:p-8 border border-white/10">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-500/25">
+                <Lock className="w-8 h-8 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold text-white mb-2">教师登录</h1>
+              <p className="text-white/60 text-sm">输入教师密码查看集体统计数据</p>
+            </div>
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 mb-6">
+              <div className="flex gap-3">
+                <ShieldCheck className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="text-sm text-amber-200/80">
+                  <p className="font-medium text-amber-300 mb-1">数据隐私保护</p>
+                  <p>教师端可查看所有学生的调研数据，请妥善保管密码，勿外传。</p>
+                </div>
+              </div>
+            </div>
+            <form onSubmit={handleTeacherLogin}>
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-white/80 mb-2">教师密码</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordError('');
+                  }}
+                  placeholder="请输入教师密码"
+                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-transparent transition-all"
+                  autoFocus
+                />
+              </div>
+              {passwordError && (
+                <div className="mb-6 flex items-center gap-2 text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-3">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{passwordError}</span>
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={!password}
+                className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-medium rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-orange-500/25"
+              >
+                登录查看统计
+              </button>
+            </form>
+          </div>
+          <p className="text-center text-white/40 text-xs mt-6">仅教师可访问 · 数据严格保密</p>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
@@ -175,6 +268,14 @@ export default function CollectiveResult() {
             >
               <Trash2 className="w-4 h-4" />
               清空数据
+            </button>
+            <div className="h-5 w-px bg-gray-200" />
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 font-medium"
+            >
+              <LogOut className="w-4 h-4" />
+              退出
             </button>
           </div>
         </div>

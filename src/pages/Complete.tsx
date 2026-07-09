@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, Home, BarChart3, User, Loader2, Share2, Copy, Check } from 'lucide-react';
+import { CheckCircle, Home, User, Loader2, Share2, Copy, Check } from 'lucide-react';
 import { useSurveyStore } from '@/store/surveyStore';
 import { getSurveyById, generateShareLink } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
@@ -60,10 +60,6 @@ export default function Complete() {
   const handleHome = () => {
     initNewSurvey();
     navigate('/');
-  };
-  
-  const handleCollective = () => {
-    navigate('/result/collective');
   };
   
   return (
@@ -177,25 +173,16 @@ export default function Complete() {
                   className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold py-3.5 rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2"
                 >
                   <User className="w-5 h-5" />
-                  查看个人分析报告
+                  查看我的分析报告
                 </button>
                 
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={handleCollective}
-                    className="px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <BarChart3 className="w-4 h-4" />
-                    <span className="text-sm">集体统计</span>
-                  </button>
-                  <button
-                    onClick={handleHome}
-                    className="px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <Home className="w-4 h-4" />
-                    <span className="text-sm">返回首页</span>
-                  </button>
-                </div>
+                <button
+                  onClick={handleHome}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Home className="w-4 h-4" />
+                  <span className="text-sm">返回首页</span>
+                </button>
               </div>
             </>
           )}
