@@ -5,12 +5,14 @@ import { SUBJECTS } from '@/data/subjects';
 
 interface SurveyState {
   currentSurveyId: string | null;
+  existingSurveyId: string | null;
   studentName: string;
   answers: Record<string, MasteryLevel>;
   currentSubject: string;
   isSubmitting: boolean;
   
   setStudentName: (name: string) => void;
+  setExistingSurveyId: (id: string | null) => void;
   setAnswer: (pointId: string, level: MasteryLevel) => void;
   setCurrentSubject: (subject: string) => void;
   initNewSurvey: () => void;
@@ -22,12 +24,15 @@ interface SurveyState {
 
 export const useSurveyStore = create<SurveyState>((set, get) => ({
   currentSurveyId: null,
+  existingSurveyId: null,
   studentName: '',
   answers: {},
   currentSubject: 'chinese',
   isSubmitting: false,
   
   setStudentName: (name) => set({ studentName: name }),
+  
+  setExistingSurveyId: (id) => set({ existingSurveyId: id }),
   
   setAnswer: (pointId, level) => set((state) => ({
     answers: { ...state.answers, [pointId]: level },
@@ -37,6 +42,7 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
   
   initNewSurvey: () => set({
     currentSurveyId: null,
+    existingSurveyId: null,
     studentName: '',
     answers: {},
     currentSubject: 'chinese',
@@ -44,10 +50,11 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
   }),
   
   submitSurvey: async () => {
-    const { studentName, answers } = get();
+    const { studentName, answers, existingSurveyId } = get();
     set({ isSubmitting: true });
     try {
       const saved = await saveSurvey({
+        id: existingSurveyId || undefined,
         studentName,
         createdAt: new Date().toISOString(),
         answers,
@@ -65,6 +72,7 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
     if (survey) {
       set({
         currentSurveyId: survey.id,
+        existingSurveyId: survey.id,
         studentName: survey.studentName,
         answers: survey.answers,
         currentSubject: 'chinese',

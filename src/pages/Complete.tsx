@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, Home, User, Loader2, Share2, Copy, Check } from 'lucide-react';
+import { CheckCircle, Home, User, Loader2, Share2, Copy, Check, FileText } from 'lucide-react';
 import { useSurveyStore } from '@/store/surveyStore';
 import { getSurveyById, generateShareLink } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
@@ -176,13 +176,22 @@ export default function Complete() {
                   查看我的分析报告
                 </button>
                 
-                <button
-                  onClick={handleHome}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <Home className="w-4 h-4" />
-                  <span className="text-sm">返回首页</span>
-                </button>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => surveyId && window.open(`/result/personal/${surveyId}?print=1`, '_blank')}
+                    className="px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span className="text-sm">导出打印</span>
+                  </button>
+                  <button
+                    onClick={handleHome}
+                    className="px-4 py-3 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <Home className="w-4 h-4" />
+                    <span className="text-sm">返回首页</span>
+                  </button>
+                </div>
               </div>
             </>
           )}

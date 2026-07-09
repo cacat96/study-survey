@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, GraduationCap, Users, BookOpen, Sparkles, Cloud, Database, Shield, UserCheck } from 'lucide-react';
+import { ClipboardList, GraduationCap, Users, BookOpen, Sparkles, Cloud, Database, Shield, UserCheck, FileText } from 'lucide-react';
 import { getAllSurveys, useLocalStorage } from '@/utils/storage';
 import { StudentSurvey } from '@/types';
 
@@ -110,6 +110,21 @@ export default function Home() {
               </div>
             </div>
           </button>
+
+          <button
+            onClick={() => navigate('/parent-view')}
+            className="w-full group relative bg-white/5 backdrop-blur-sm hover:bg-white/10 text-white rounded-2xl p-5 sm:p-6 text-left transition-all duration-300 hover:scale-[1.01] border border-white/10 hover:border-white/20 overflow-hidden"
+          >
+            <div className="relative z-10 flex items-center gap-4">
+              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                <FileText className="w-6 h-6 text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold mb-0.5">家长查看入口</h3>
+                <p className="text-white/50 text-xs sm:text-sm">输入学生姓名查看孩子的学情报告</p>
+              </div>
+            </div>
+          </button>
         </div>
 
         <div className="mt-12 sm:mt-16">
@@ -117,9 +132,9 @@ export default function Home() {
             <h4 className="text-white font-medium mb-3 text-sm">📝 使用说明</h4>
             <div className="space-y-2 text-xs text-white/50">
               <p>1. 学生点击「学生填写入口」，填写姓名并完成六科测评</p>
-              <p>2. 提交后可查看个人学情分析报告，仅自己可见</p>
-              <p>3. 教师点击「教师入口」，输入密码查看全班集体统计</p>
-              <p>4. 数据云端存储，严格保护学生隐私</p>
+              <p>2. 提交后可查看个人学情分析报告，导出保存</p>
+              <p>3. 家长点击「家长查看入口」，输入孩子姓名查看报告</p>
+              <p>4. 教师点击「教师入口」，输入密码查看全班统计</p>
             </div>
           </div>
           <p className="mt-4 text-center text-white/40 text-xs sm:text-sm">

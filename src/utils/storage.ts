@@ -86,6 +86,38 @@ export async function getSurveyById(id: string): Promise<StudentSurvey | undefin
   return surveys.find(s => s.id === id);
 }
 
+export async function getSurveyByName(name: string): Promise<StudentSurvey | undefined> {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('surveys')
+        .select('*')
+        .ilike('student_name', name.trim())
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+      
+      if (error) {
+        console.warn('Supabase error:', error);
+      } else if (data) {
+        return {
+          id: data.id,
+          studentName: data.student_name,
+          createdAt: data.created_at,
+          answers: data.answers,
+        };
+      }
+    } catch {}
+  }
+  
+  const surveys = getLocalSurveys();
+  return surveys.find(s => s.studentName.toLowerCase() === name.trim().toLowerCase());
+}
+
+export async function checkStudentExists(name: string): Promise<StudentSurvey | undefined> {
+  return getSurveyByName(name);
+}
+
 export async function saveSurvey(survey: Omit<StudentSurvey, 'id'> & { id?: string }): Promise<StudentSurvey> {
   const newSurvey: StudentSurvey = {
     id: survey.id || generateId(),
